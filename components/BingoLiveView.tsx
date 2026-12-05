@@ -6,17 +6,20 @@ import { toast } from 'sonner';
 import BingoDrum3D from '@/components/BingoDrum3D';
 import Celebration from '@/components/Celebration';
 import { useConfirm } from '@/components/ConfirmDialog';
+import PrizePickerDialog from '@/components/PrizePickerDialog';
 import {
   TOTAL_BALLS,
   ballColor,
+  PrizeUnavailableError,
   callCelebration,
   cancelCelebration,
   drawNextBall,
   resetBingo,
   undoLastBall,
   useBingo,
+  usePacks,
 } from '@/lib/bingo';
-import type { CelebrationType } from '@/types';
+import type { BingoState, CelebrationType, Pack } from '@/types';
 
 type Props = {
   /** Mostra els controls per treure boles (pàgina del presentador). */
@@ -55,7 +58,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
   // Celebracions: quan canvia l'id a Firestore, totes les pantalles fan la festa.
   // La primera lectura només es memoritza, perquè qui entra tard no vegi una festa antiga.
   const [seenCelebration, setSeenCelebration] = useState<string | null | undefined>(undefined);
-  const [celebration, setCelebration] = useState<{ type: CelebrationType; id: string } | null>(null);
+  const [celebration, setCelebration] = useState<NonNullable<BingoState["celebration"]> | null>(null);
   const [party, setParty] = useState(0);
   const celebrationId = state?.celebration?.id ?? null;
   if (state && seenCelebration !== celebrationId) {
@@ -83,7 +86,10 @@ export default function BingoLiveView({ presenter = false }: Props) {
   }, []);
 
   const busy = drawing || animating;
-  const { confirm, dialog, isOpen: dialogOpen } = useConfirm();
+  const { confirm, dialog, isOpen: confirmOpen } = useConfirm();
+  const packs = usePacks(presenter);
+  const [pickingPrize, setPickingPrize] = useState(false);
+  const dialogOpen = confirmOpen || pickingPrize;
   const drawingRef = useRef(false);
 
   const handleDraw = useCallback(async () => {
@@ -126,6 +132,10 @@ export default function BingoLiveView({ presenter = false }: Props) {
   };
 
   const handleCall = async (type: CelebrationType) => {
+    if (type === 'bingo') {
+      setPickingPrize(true);
+      return;
+    }
     const name = type === 'linia' ? 'LÍNIA' : 'BINGO';
     const already = type === 'linia' ? state?.linia != null : state?.bingo != null;
     const ok = await confirm({
@@ -147,6 +157,21 @@ export default function BingoLiveView({ presenter = false }: Props) {
     }
   };
 
+  const handleBingoConfirmed = async (pack: Pack | null) => {
+    setPickingPrize(false);
+    try {
+      await callCelebration('bingo', pack);
+    } catch (e) {
+      console.error(e);
+      if (e instanceof PrizeUnavailableError) {
+        toast.error('Aquest regal ja no està disponible. Tria’n un altre.');
+        setPickingPrize(true);
+      } else {
+        toast.error("No s'ha pogut cantar bingo. Revisa la connexió i les regles de Firestore.");
+      }
+    }
+  };
+
   const handleCancelCall = async (type: CelebrationType) => {
     const name = type === 'linia' ? 'la línia' : 'el bingo';
     const ok = await confirm({
@@ -154,7 +179,10 @@ export default function BingoLiveView({ presenter = false }: Props) {
       tone: 'danger',
       icon: '✕',
       title: `Anul·lar ${name}?`,
-      message: 'Per exemple, si el cartró no era correcte. No sortirà cap animació.',
+      message:
+        type === 'bingo' && state?.bingoPrize
+          ? `Per exemple, si el cartró no era correcte. El regal «${state.bingoPrize.name}» tornarà a estar disponible.`
+          : 'Per exemple, si el cartró no era correcte. No sortirà cap animació.',
       confirmLabel: 'Anul·lar',
       cancelLabel: 'Mantenir',
     });
@@ -267,6 +295,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 {state?.bingo != null && (
                   <span className="bingo-pop inline-flex items-center gap-1.5 rounded-full bg-[#ef476f] px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-lg">
                     🏆 Bingo <span className="font-medium text-white/80">· {state.bingo} boles</span>
+                    {state.bingoPrize && <span className="font-medium text-white/90 max-w-[14rem] truncate">· 🎁 {state.bingoPrize.name}</span>}
                   </span>
                 )}
               </div>
@@ -340,7 +369,10 @@ export default function BingoLiveView({ presenter = false }: Props) {
                     )}
                     {state?.bingo != null && (
                       <p className="flex items-center justify-between gap-2 text-white/80">
-                        <span>✓ Bingo cantat amb {state.bingo} boles</span>
+                        <span className="min-w-0">
+                          ✓ Bingo cantat amb {state.bingo} boles
+                          {state.bingoPrize && <span className="block text-xs text-white/60 truncate">🎁 {state.bingoPrize.name}</span>}
+                        </span>
                         <button onClick={() => handleCancelCall('bingo')} className="text-xs underline text-white/60 hover:text-white">
                           Anul·lar
                         </button>
@@ -412,9 +444,23 @@ export default function BingoLiveView({ presenter = false }: Props) {
       )}
 
       {dialog}
+      {pickingPrize && (
+        <PrizePickerDialog
+          packs={packs}
+          again={state?.bingo != null}
+          onCancel={() => setPickingPrize(false)}
+          onConfirm={handleBingoConfirmed}
+        />
+      )}
 
       {celebration && (
-        <Celebration key={celebration.id} type={celebration.type} sound={voice} onDone={() => setCelebration(null)} />
+        <Celebration
+          key={celebration.id}
+          type={celebration.type}
+          prize={celebration.prize}
+          sound={voice}
+          onDone={() => setCelebration(null)}
+        />
       )}
     </main>
   );

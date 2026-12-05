@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CelebrationType } from '@/types';
+import type { CelebrationType, Prize } from '@/types';
 
 type Props = {
   type: CelebrationType;
+  /** Regal que s'emporta el guanyador (bingo) */
+  prize?: Prize | null;
   /** Reprodueix fanfàrria, petards i veu */
   sound: boolean;
   onDone: () => void;
@@ -78,7 +80,9 @@ function createAudio() {
   return { ctx, pop, fanfare };
 }
 
-export default function Celebration({ type, sound, onDone }: Props) {
+export default function Celebration({ type, prize = null, sound, onDone }: Props) {
+  // Amb regal, una mica més de temps perquè es pugui llegir
+  const duration = DURATION[type] + (prize ? 3000 : 0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [leaving, setLeaving] = useState(false);
   const onDoneRef = useRef(onDone);
@@ -88,13 +92,13 @@ export default function Celebration({ type, sound, onDone }: Props) {
 
   // Sortida: fos i avís al pare
   useEffect(() => {
-    const t1 = setTimeout(() => setLeaving(true), DURATION[type] - 700);
-    const t2 = setTimeout(() => onDoneRef.current(), DURATION[type]);
+    const t1 = setTimeout(() => setLeaving(true), duration - 700);
+    const t2 = setTimeout(() => onDoneRef.current(), duration);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [type]);
+  }, [duration]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -195,7 +199,7 @@ export default function Celebration({ type, sound, onDone }: Props) {
     const timers: ReturnType<typeof setTimeout>[] = [];
     if (isBingo) timers.push(setTimeout(() => cannons(Math.round(100 * density)), 1600));
 
-    const total = DURATION[type] / 1000;
+    const total = duration / 1000;
     const rocketEvery = isBingo ? 0.28 : 0.6;
     let rocketClock = 0.2;
     let t = 0;
@@ -325,7 +329,7 @@ export default function Celebration({ type, sound, onDone }: Props) {
       window.removeEventListener('resize', resize);
       audio?.ctx.close();
     };
-  }, [type, sound]);
+  }, [type, sound, duration]);
 
   const { title, subtitle } = TEXT[type];
 
@@ -348,6 +352,25 @@ export default function Celebration({ type, sound, onDone }: Props) {
           ))}
         </h2>
         <p className="celebrate-subtitle">{subtitle}</p>
+        {prize && (
+          <div className="celebrate-prize mx-auto mt-6 sm:mt-8 flex max-w-xl items-center gap-4 rounded-2xl bg-white/95 p-3 sm:p-4 pr-5 text-left text-gray-900 shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_40px_rgba(255,209,102,0.45)] ring-4 ring-[#ffd166]">
+            <div className="h-20 w-20 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-gray-50 flex items-center justify-center">
+              {prize.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={prize.imageUrl} alt="" className="h-full w-full object-contain" />
+              ) : (
+                <span className="text-5xl">🎁</span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#ef476f]">🎁 Premi</p>
+              <p className="text-xl sm:text-3xl font-black leading-tight bg-gradient-to-r from-[#70ae2e] to-[#0070bc] bg-clip-text text-transparent">
+                {prize.name}
+              </p>
+              {prize.sponsor && <p className="mt-1 text-xs sm:text-sm text-gray-600">Patrocinat per {prize.sponsor}</p>}
+            </div>
+          </div>
+        )}
       </div>
       <p className="absolute bottom-4 inset-x-0 text-center text-xs text-white/50">Toca per tancar</p>
     </div>

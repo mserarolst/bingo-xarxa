@@ -1,13 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, isConfigured } from '@/lib/firebase';
-import { BingoState, CelebrationType } from '@/types';
+import { BingoState, CelebrationType, Pack, Prize } from '@/types';
 
 export const TOTAL_BALLS = 90;
 
 const bingoRef = () => doc(db, 'bingo', 'current');
+const packRef = (id: string) => doc(db, 'packs', id);
+
+function parsePrize(p: unknown): Prize | null {
+  if (!p || typeof p !== 'object') return null;
+  const o = p as Record<string, unknown>;
+  if (typeof o.id !== 'string' || typeof o.name !== 'string') return null;
+  return {
+    id: o.id,
+    name: o.name,
+    sponsor: typeof o.sponsor === 'string' ? o.sponsor : '',
+    imageUrl: typeof o.imageUrl === 'string' && o.imageUrl ? o.imageUrl : null,
+  };
+}
 
 /** Subscripció en temps real a l'estat del bingo (sense refrescar la pàgina). */
 export function useBingo() {
@@ -28,7 +41,11 @@ export function useBingo() {
           updatedAt: data?.updatedAt?.toDate?.() ?? null,
           linia: typeof data?.linia === 'number' ? data.linia : null,
           bingo: typeof data?.bingo === 'number' ? data.bingo : null,
-          celebration: c && (c.type === 'linia' || c.type === 'bingo') && typeof c.id === 'string' ? { type: c.type, id: c.id } : null,
+          bingoPrize: parsePrize(data?.bingoPrize),
+          celebration:
+            c && (c.type === 'linia' || c.type === 'bingo') && typeof c.id === 'string'
+              ? { type: c.type, id: c.id, prize: parsePrize(c.prize) }
+              : null,
         });
       },
       (err) => {
@@ -85,22 +102,65 @@ function makeId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-/** Canta línia o bingo: ho marca a la partida i llança l'animació a totes les pantalles. */
-export async function callCelebration(type: CelebrationType): Promise<void> {
+/** Error quan el regal triat ja l'ha guanyat algú altre (o s'ha esborrat). */
+export class PrizeUnavailableError extends Error {}
+
+/**
+ * Canta línia o bingo: ho marca a la partida i llança l'animació a totes les pantalles.
+ * Per al bingo es pot indicar el regal: el pack queda marcat com a guanyat en la mateixa operació.
+ */
+export async function callCelebration(type: CelebrationType, prizePack?: Pack | null): Promise<void> {
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(bingoRef());
+    let prize: Prize | null = null;
+    if (type === 'bingo' && prizePack) {
+      const p = await tx.get(packRef(prizePack.id));
+      if (!p.exists() || p.data().available === false) throw new PrizeUnavailableError();
+      prize = { id: prizePack.id, name: prizePack.name, sponsor: prizePack.sponsor ?? '', imageUrl: prizePack.imageUrl || null };
+    }
     const drawn: number[] = Array.isArray(snap.data()?.drawn) ? snap.data()!.drawn : [];
     tx.set(
       bingoRef(),
-      { [type]: drawn.length, celebration: { type, id: makeId() }, updatedAt: serverTimestamp() },
+      {
+        [type]: drawn.length,
+        ...(type === 'bingo' ? { bingoPrize: prize } : {}),
+        celebration: { type, id: makeId(), prize },
+        updatedAt: serverTimestamp(),
+      },
       { merge: true }
     );
+    if (prize) tx.update(packRef(prize.id), { available: false });
   });
 }
 
-/** Anul·la una línia o un bingo cantat per error (sense animació). */
+/** Anul·la una línia o un bingo cantat per error (sense animació). Si el bingo tenia regal, el pack torna a estar disponible. */
 export async function cancelCelebration(type: CelebrationType): Promise<void> {
-  await setDoc(bingoRef(), { [type]: null, updatedAt: serverTimestamp() }, { merge: true });
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(bingoRef());
+    const prize = type === 'bingo' ? parsePrize(snap.data()?.bingoPrize) : null;
+    const packSnap = prize ? await tx.get(packRef(prize.id)) : null;
+    tx.set(
+      bingoRef(),
+      { [type]: null, ...(type === 'bingo' ? { bingoPrize: null } : {}), updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    if (prize && packSnap?.exists()) tx.update(packRef(prize.id), { available: true });
+  });
+}
+
+/** Packs de regals en temps real (per triar el regal del bingo). */
+export function usePacks(enabled = true) {
+  const [packs, setPacks] = useState<Pack[] | null>(null);
+  useEffect(() => {
+    if (!enabled || !isConfigured || !db) return;
+    const q = query(collection(db, 'packs'), orderBy('order', 'asc'));
+    return onSnapshot(
+      q,
+      (snap) => setPacks(snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.() ?? new Date() }) as Pack)),
+      (err) => console.error('Error carregant packs:', err)
+    );
+  }, [enabled]);
+  return packs;
 }
 
 /** Color de la bola segons la desena. */
