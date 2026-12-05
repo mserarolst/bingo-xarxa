@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TOTAL_BALLS, ballColor } from '@/lib/bingo';
 
 type Props = {
@@ -116,6 +117,51 @@ function makeRaysTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Retalla el marge blanc del logo i el centra en una placa blanca amb la proporció indicada. */
+function makeLogoTexture(img: HTMLImageElement, aspect: number, maxAniso: number) {
+  const src = document.createElement('canvas');
+  src.width = img.naturalWidth;
+  src.height = img.naturalHeight;
+  const sctx = src.getContext('2d')!;
+  sctx.drawImage(img, 0, 0);
+  const { data, width, height } = sctx.getImageData(0, 0, src.width, src.height);
+  let x0 = width, y0 = height, x1 = 0, y1 = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] > 40 && (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200)) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 <= x0 || y1 <= y0) {
+    x0 = 0; y0 = 0; x1 = width - 1; y1 = height - 1;
+  }
+  const cw = x1 - x0 + 1;
+  const ch = y1 - y0 + 1;
+
+  const H = 1024;
+  const W = Math.round(H * aspect);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  const pad = 0.08;
+  const scale = Math.min((W * (1 - 2 * pad)) / cw, (H * (1 - 2 * pad)) / ch);
+  const dw = cw * scale;
+  const dh = ch * scale;
+  ctx.drawImage(src, x0, y0, cw, ch, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
   return tex;
 }
 
@@ -281,17 +327,48 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
     const post = new THREE.Mesh(postGeo, darkMetal);
     post.position.y = -(R + 0.4) - 0.28;
     drumGroup.add(post);
-    const pedGeo = new THREE.CylinderGeometry(1.1, 1.45, 0.38, 48);
-    const ped = new THREE.Mesh(pedGeo, darkMetal);
-    ped.position.y = -(R + 0.4) - 0.75;
-    drumGroup.add(ped);
-    const pedRimGeo = new THREE.TorusGeometry(1.12, 0.04, 10, 64);
-    const pedRim = new THREE.Mesh(pedRimGeo, gold);
-    pedRim.rotation.x = Math.PI / 2;
-    pedRim.position.y = ped.position.y + 0.19;
-    drumGroup.add(pedRim);
-    const FLOOR_Y = ped.position.y - 0.19;
-    disposables.push(forkGeo, postGeo, pedGeo, pedRimGeo);
+    // base amb la placa del logo de FEDAC
+    const BASE_W = 3.4;
+    const BASE_H = 1.15;
+    const BASE_D = 2.0;
+    const BASE_TOP = -(R + 0.4) - 0.55;
+    const baseGeo = new RoundedBoxGeometry(BASE_W, BASE_H, BASE_D, 4, 0.12);
+    const base = new THREE.Mesh(baseGeo, darkMetal);
+    base.position.y = BASE_TOP - BASE_H / 2;
+    drumGroup.add(base);
+    const baseTrimGeo = new RoundedBoxGeometry(BASE_W + 0.1, 0.08, BASE_D + 0.1, 2, 0.04);
+    const baseTrim = new THREE.Mesh(baseTrimGeo, gold);
+    baseTrim.position.y = BASE_TOP;
+    drumGroup.add(baseTrim);
+    const baseFootGeo = new RoundedBoxGeometry(BASE_W + 0.1, 0.08, BASE_D + 0.1, 2, 0.04);
+    const baseFoot = new THREE.Mesh(baseFootGeo, gold);
+    baseFoot.position.y = BASE_TOP - BASE_H;
+    drumGroup.add(baseFoot);
+
+    const PLATE_W = 2.8;
+    const PLATE_H = 0.96;
+    const frameGeo = new RoundedBoxGeometry(PLATE_W + 0.1, PLATE_H + 0.08, 0.04, 2, 0.02);
+    const frame = new THREE.Mesh(frameGeo, gold);
+    frame.position.set(0, base.position.y, BASE_D / 2 + 0.01);
+    drumGroup.add(frame);
+    const plateGeo = new THREE.PlaneGeometry(PLATE_W, PLATE_H);
+    const plateMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const plate = new THREE.Mesh(plateGeo, plateMat);
+    plate.position.set(0, base.position.y, BASE_D / 2 + 0.035);
+    drumGroup.add(plate);
+    disposables.push(forkGeo, postGeo, baseGeo, baseTrimGeo, baseFootGeo, frameGeo, plateGeo, plateMat);
+    const FLOOR_Y = BASE_TOP - BASE_H - 0.04;
+
+    let disposed = false;
+    const logoImg = new Image();
+    logoImg.onload = () => {
+      if (disposed) return;
+      const tex = makeLogoTexture(logoImg, PLATE_W / PLATE_H, maxAniso);
+      disposables.push(tex);
+      plateMat.map = tex;
+      plateMat.needsUpdate = true;
+    };
+    logoImg.src = '/fedac_xarxa-color.jpg';
 
     // boca de sortida
     const mouthGeo = new THREE.CylinderGeometry(0.42, 0.36, 0.35, 32, 1, true);
@@ -454,7 +531,7 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
         revealScale = 1.3;
         lookTarget.set(0, -0.6, 0);
         needW = 13;
-        needH = 8.2;
+        needH = 8.8;
       } else {
         drumGroup.position.set(0, -1.6, 0);
         showPos.set(0, 2.9, 0);
@@ -463,7 +540,7 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
         revealScale = 1.2;
         lookTarget.set(0, -0.6, 0);
         needW = 6.8;
-        needH = 11.6;
+        needH = 12.2;
       }
       const dist = Math.max(needH / (2 * tanHalf), needW / (2 * tanHalf * aspect));
       camera.position.set(0, lookTarget.y + 1.6, dist);
@@ -864,6 +941,7 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
     tick();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       timer.dispose();
       ro.disconnect();
