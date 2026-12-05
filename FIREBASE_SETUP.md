@@ -1,6 +1,34 @@
 # Instruccions per configurar Firebase
 
-Per fer funcionar aquesta aplicació, necessites configurar Firebase. Segueix aquests passos:
+Per fer funcionar aquesta aplicació, necessites configurar Firebase.
+
+## ⚡ Opció ràpida: script automàtic (recomanat)
+
+Crea un projecte nou i gratuït (pla Spark), escriu `.env.local` i publica les regles de `firestore.rules`:
+
+```bash
+./scripts/setup-firebase.sh                  # nom de projecte automàtic
+./scripts/setup-firebase.sh bingo-fedac-2026  # o amb un nom triat
+```
+
+Només cal un compte de Google. Si és el primer cop que fas servir Firebase, entra abans a
+https://console.firebase.google.com i accepta les condicions.
+
+Si ja tens un projecte i només falla per permisos (les regles del "mode test" caduquen als 30 dies),
+n'hi ha prou amb publicar les regles permanents:
+
+```bash
+npx firebase-tools login
+npx firebase-tools deploy --only firestore:rules --project EL_TEU_PROJECT_ID
+```
+
+O copia el contingut de `firestore.rules` a Firebase Console > Firestore > Rules.
+
+---
+
+## Opció manual
+
+Segueix aquests passos:
 
 ## 1. Crear un projecte Firebase
 
@@ -57,6 +85,11 @@ service cloud.firestore {
                      request.headers.origin.matches('http://localhost.*') ||
                      request.headers.origin == 'https://el-teu-domini.vercel.app';
     }
+    // Bingo virtual: document bingo/current amb les boles extretes
+    match /bingo/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }
 ```
@@ -88,3 +121,9 @@ Si hi ha errors, revisa:
 - Les variables d'entorn al `.env.local`
 - Que Firestore estigui activat
 - La consola del navegador per veure errors específics
+
+## Bingo virtual (1-90)
+
+- **Pantalla pública**: `/bingo` — es refresca sola en temps real (Firestore `onSnapshot`).
+- **Presentador**: `/admin/bingo` — botó **Treure bola** (o tecla Espai), desfer l'última bola i començar partida nova.
+- L'estat es guarda al document `bingo/current` (`drawn: number[]`). Recorda afegir la regla `match /bingo/{docId}` de més amunt, o la pàgina mostrarà "Missing or insufficient permissions".

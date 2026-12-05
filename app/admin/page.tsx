@@ -178,12 +178,20 @@ export default function AdminPage() {
                 </p>
               </div>
             </div>
-            <Link
-              href="/"
-              className="bg-gray-100 hover:bg-gray-200 text-gray-900 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
-            >
-              ← Tornar
-            </Link>
+            <div className="flex gap-2">
+              <Link
+                href="/admin/bingo"
+                className="bg-[#0070bc] hover:bg-[#005a99] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+              >
+                🎱 Control del bingo
+              </Link>
+              <Link
+                href="/"
+                className="bg-gray-100 hover:bg-gray-200 text-gray-900 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+              >
+                ← Tornar
+              </Link>
+            </div>
           </div>
         </div>
       </div>

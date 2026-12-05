@@ -8,3 +8,9 @@ export interface Pack {
   order: number;
   createdAt: Date;
 }
+
+export interface BingoState {
+  /** Boles extretes, en l'ordre en què han sortit (1-90) */
+  drawn: number[];
+  updatedAt: Date | null;
+}

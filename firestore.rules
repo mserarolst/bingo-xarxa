@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Regles permanents (no caduquen com el "mode test").
+// Es publiquen amb: npx firebase-tools deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Packs de regals: tothom els pot veure; l'administració els edita.
+    match /packs/{packId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.name is string
+                            && request.resource.data.available is bool;
+      allow delete: if true;
+    }
+
+    // Bingo virtual: només el document bingo/current, amb com a molt 90 boles.
+    match /bingo/{docId} {
+      allow read: if true;
+      allow create, update: if docId == 'current'
+                            && request.resource.data.keys().hasOnly(['drawn', 'updatedAt'])
+                            && request.resource.data.drawn is list
+                            && request.resource.data.drawn.size() <= 90;
+    }
+  }
+}

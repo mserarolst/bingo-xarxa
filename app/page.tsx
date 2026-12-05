@@ -95,6 +95,24 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Bingo en directe */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-6 sm:pt-8">
+        <Link
+          href="/bingo"
+          className="group flex items-center justify-between gap-4 rounded-xl px-5 py-4 text-white shadow-md transition-transform hover:-translate-y-0.5"
+          style={{ background: 'linear-gradient(120deg, #0b1f3f 0%, #0070bc 60%, #70ae2e 100%)' }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🎱</span>
+            <div>
+              <p className="text-lg sm:text-xl font-bold leading-tight">Segueix el bingo en directe</p>
+              <p className="text-xs sm:text-sm text-white/80">Les boles apareixen a l&apos;instant, sense haver de refrescar</p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold group-hover:bg-white/25">Entra →</span>
+        </Link>
+      </div>
+
       {/* Content */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-12">
         {error ? (
