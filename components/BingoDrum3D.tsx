@@ -15,6 +15,8 @@ type Props = {
   onReveal?: (n: number) => void;
   /** true mentre hi ha una animació en curs. */
   onBusyChange?: (busy: boolean) => void;
+  /** Cada cop que augmenta, el bombo fa festa (línia/bingo). */
+  party?: number;
   className?: string;
 };
 
@@ -174,9 +176,9 @@ type Ball = {
   inDrum: boolean;
 };
 
-export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, onBusyChange, className }: Props) {
+export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, onBusyChange, party = 0, className }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const apiRef = useRef<{ sync: (d: number[]) => void } | null>(null);
+  const apiRef = useRef<{ sync: (d: number[]) => void; party: () => void } | null>(null);
   const drawnRef = useRef(drawn);
   const cbRef = useRef({ onRevealedCountChange, onReveal, onBusyChange });
   useEffect(() => {
@@ -647,7 +649,12 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
         hardSync(d);
       }
     };
-    apiRef.current = { sync };
+    let partyUntil = -1;
+    const party = () => {
+      partyUntil = time + 5;
+      burstConfetti(new THREE.Vector3(0, R + 0.5, 0).add(drumGroup.position));
+    };
+    apiRef.current = { sync, party };
 
     const startAnim = (n: number) => {
       const ball = balls[n];
@@ -778,6 +785,10 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
       let stirring = false;
       if (anim && anim.t < T_EXIT) {
         targetSpin = STIR_SPIN;
+        stirring = true;
+      }
+      if (time < partyUntil) {
+        targetSpin = STIR_SPIN * 1.4;
         stirring = true;
       }
       drumSpin += (targetSpin - drumSpin) * Math.min(1, dt * 2.5);
@@ -955,6 +966,10 @@ export default function BingoDrum3D({ drawn, onRevealedCountChange, onReveal, on
   useEffect(() => {
     apiRef.current?.sync(drawn);
   }, [drawn]);
+
+  useEffect(() => {
+    if (party > 0) apiRef.current?.party();
+  }, [party]);
 
   return <div ref={containerRef} className={className} />;
 }

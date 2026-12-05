@@ -4,7 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import BingoDrum3D from '@/components/BingoDrum3D';
-import { TOTAL_BALLS, ballColor, drawNextBall, resetBingo, undoLastBall, useBingo } from '@/lib/bingo';
+import Celebration from '@/components/Celebration';
+import { useConfirm } from '@/components/ConfirmDialog';
+import {
+  TOTAL_BALLS,
+  ballColor,
+  callCelebration,
+  cancelCelebration,
+  drawNextBall,
+  resetBingo,
+  undoLastBall,
+  useBingo,
+} from '@/lib/bingo';
+import type { CelebrationType } from '@/types';
 
 type Props = {
   /** Mostra els controls per treure boles (pàgina del presentador). */
@@ -40,6 +52,20 @@ export default function BingoLiveView({ presenter = false }: Props) {
     voiceRef.current = voice;
   }, [voice]);
 
+  // Celebracions: quan canvia l'id a Firestore, totes les pantalles fan la festa.
+  // La primera lectura només es memoritza, perquè qui entra tard no vegi una festa antiga.
+  const [seenCelebration, setSeenCelebration] = useState<string | null | undefined>(undefined);
+  const [celebration, setCelebration] = useState<{ type: CelebrationType; id: string } | null>(null);
+  const [party, setParty] = useState(0);
+  const celebrationId = state?.celebration?.id ?? null;
+  if (state && seenCelebration !== celebrationId) {
+    if (seenCelebration !== undefined && state.celebration) {
+      setCelebration(state.celebration);
+      setParty((p) => p + 1);
+    }
+    setSeenCelebration(celebrationId);
+  }
+
   const visible = drawn.slice(0, revealed);
   const visibleSet = new Set(visible);
   const last = visible.length ? visible[visible.length - 1] : null;
@@ -57,9 +83,12 @@ export default function BingoLiveView({ presenter = false }: Props) {
   }, []);
 
   const busy = drawing || animating;
+  const { confirm, dialog, isOpen: dialogOpen } = useConfirm();
+  const drawingRef = useRef(false);
 
   const handleDraw = useCallback(async () => {
-    if (busy || finished) return;
+    if (busy || finished || drawingRef.current) return;
+    drawingRef.current = true;
     setDrawing(true);
     try {
       const n = await drawNextBall();
@@ -68,13 +97,26 @@ export default function BingoLiveView({ presenter = false }: Props) {
       console.error(e);
       toast.error("No s'ha pogut treure la bola. Revisa la connexió.");
     } finally {
+      drawingRef.current = false;
       setDrawing(false);
     }
   }, [busy, finished]);
 
   const handleUndo = async () => {
     if (!drawn.length) return;
-    if (!confirm(`Segur que vols retirar l'última bola (${drawn[drawn.length - 1]})?`)) return;
+    const ok = await confirm({
+      theme: 'dark',
+      tone: 'danger',
+      icon: '↶',
+      title: "Desfer l'última bola?",
+      message: (
+        <>
+          Es retirarà la bola <strong className="text-white">{drawn[drawn.length - 1]}</strong> del tauler a totes les pantalles.
+        </>
+      ),
+      confirmLabel: 'Sí, desfer',
+    });
+    if (!ok) return;
     try {
       await undoLastBall();
     } catch (e) {
@@ -83,8 +125,58 @@ export default function BingoLiveView({ presenter = false }: Props) {
     }
   };
 
+  const handleCall = async (type: CelebrationType) => {
+    const name = type === 'linia' ? 'LÍNIA' : 'BINGO';
+    const already = type === 'linia' ? state?.linia != null : state?.bingo != null;
+    const ok = await confirm({
+      theme: 'dark',
+      tone: type,
+      icon: type === 'linia' ? '🎉' : '🏆',
+      title: already ? `Tornar a cantar ${name}?` : `Confirmes ${name}?`,
+      message: already
+        ? `Ja s'havia cantat ${name.toLowerCase()}. Si és un premi nou, sortirà la celebració a totes les pantalles.`
+        : 'Sortirà la celebració a totes les pantalles.',
+      confirmLabel: type === 'linia' ? '🎉 Sí, LÍNIA!' : '🏆 Sí, BINGO!',
+    });
+    if (!ok) return;
+    try {
+      await callCelebration(type);
+    } catch (e) {
+      console.error(e);
+      toast.error(`No s'ha pogut cantar ${name.toLowerCase()}. Revisa la connexió i les regles de Firestore.`);
+    }
+  };
+
+  const handleCancelCall = async (type: CelebrationType) => {
+    const name = type === 'linia' ? 'la línia' : 'el bingo';
+    const ok = await confirm({
+      theme: 'dark',
+      tone: 'danger',
+      icon: '✕',
+      title: `Anul·lar ${name}?`,
+      message: 'Per exemple, si el cartró no era correcte. No sortirà cap animació.',
+      confirmLabel: 'Anul·lar',
+      cancelLabel: 'Mantenir',
+    });
+    if (!ok) return;
+    try {
+      await cancelCelebration(type);
+    } catch (e) {
+      console.error(e);
+      toast.error("No s'ha pogut anul·lar.");
+    }
+  };
+
   const handleReset = async () => {
-    if (!confirm('Començar una partida nova? Es buidaran totes les boles extretes.')) return;
+    const ok = await confirm({
+      theme: 'dark',
+      tone: 'danger',
+      icon: '🔄',
+      title: 'Començar una partida nova?',
+      message: "Es buidaran totes les boles extretes i s'esborraran la línia i el bingo. No es pot desfer.",
+      confirmLabel: 'Partida nova',
+    });
+    if (!ok) return;
     try {
       await resetBingo();
       toast.success('Partida nova preparada');
@@ -96,16 +188,17 @@ export default function BingoLiveView({ presenter = false }: Props) {
 
   // Tecla espai / Enter per treure bola (presentador)
   useEffect(() => {
-    if (!presenter) return;
+    if (!presenter || dialogOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLInputElement)) {
-        e.preventDefault();
-        handleDraw();
-      }
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // evita que l'Espai també "cliqui" el botó que tingui el focus
+      e.preventDefault();
+      if (!e.repeat) handleDraw();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [presenter, handleDraw]);
+  }, [presenter, handleDraw, dialogOpen]);
 
   return (
     <main className="min-h-screen bingo-stage text-white flex flex-col">
@@ -129,9 +222,9 @@ export default function BingoLiveView({ presenter = false }: Props) {
           <button
             onClick={() => setVoice((v) => !v)}
             className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${voice ? 'bg-white text-gray-900' : 'bg-white/10 hover:bg-white/20'}`}
-            title="Llegir en veu alta cada bola"
+            title="Llegir en veu alta cada bola i fer sonar la música de línia i bingo"
           >
-            {voice ? '🔊 Veu' : '🔇 Veu'}
+            {voice ? '🔊 So' : '🔇 So'}
           </button>
           <Link href={presenter ? '/admin' : '/'} className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
             ← Tornar
@@ -155,6 +248,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 onRevealedCountChange={setRevealed}
                 onReveal={handleReveal}
                 onBusyChange={setAnimating}
+                party={party}
                 className="absolute inset-0"
               />
             )}
@@ -164,6 +258,18 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 {visible.length}
                 <span className="text-white/40 text-lg sm:text-xl">/{TOTAL_BALLS}</span>
               </p>
+              <div className="mt-2 flex flex-col items-start gap-1.5">
+                {state?.linia != null && (
+                  <span className="bingo-pop inline-flex items-center gap-1.5 rounded-full bg-[#70ae2e] px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-lg">
+                    🎉 Línia <span className="font-medium text-white/80">· {state.linia} boles</span>
+                  </span>
+                )}
+                {state?.bingo != null && (
+                  <span className="bingo-pop inline-flex items-center gap-1.5 rounded-full bg-[#ef476f] px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-lg">
+                    🏆 Bingo <span className="font-medium text-white/80">· {state.bingo} boles</span>
+                  </span>
+                )}
+              </div>
             </div>
             {last != null && (
               <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-right pointer-events-none">
@@ -200,6 +306,48 @@ export default function BingoLiveView({ presenter = false }: Props) {
                   {finished ? 'Totes les boles han sortit' : busy ? 'Traient bola…' : '🎱 Treure bola'}
                 </button>
                 <p className="text-xs text-white/60">o prem la tecla Espai</p>
+              </div>
+            )}
+
+            {presenter && (
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4">
+                <p className="text-xs uppercase tracking-widest text-white/60 mb-3">Premis</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => handleCall('linia')}
+                    disabled={!state || !drawn.length}
+                    className="prize-btn prize-btn-linia py-3 sm:py-4 text-lg sm:text-xl disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    🎉 LÍNIA!
+                  </button>
+                  <button
+                    onClick={() => handleCall('bingo')}
+                    disabled={!state || !drawn.length}
+                    className="prize-btn prize-btn-bingo py-3 sm:py-4 text-lg sm:text-xl disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    🏆 BINGO!
+                  </button>
+                </div>
+                {(state?.linia != null || state?.bingo != null) && (
+                  <div className="mt-3 space-y-1.5 text-sm">
+                    {state?.linia != null && (
+                      <p className="flex items-center justify-between gap-2 text-white/80">
+                        <span>✓ Línia cantada amb {state.linia} boles</span>
+                        <button onClick={() => handleCancelCall('linia')} className="text-xs underline text-white/60 hover:text-white">
+                          Anul·lar
+                        </button>
+                      </p>
+                    )}
+                    {state?.bingo != null && (
+                      <p className="flex items-center justify-between gap-2 text-white/80">
+                        <span>✓ Bingo cantat amb {state.bingo} boles</span>
+                        <button onClick={() => handleCancelCall('bingo')} className="text-xs underline text-white/60 hover:text-white">
+                          Anul·lar
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -261,6 +409,12 @@ export default function BingoLiveView({ presenter = false }: Props) {
             )}
           </aside>
         </div>
+      )}
+
+      {dialog}
+
+      {celebration && (
+        <Celebration key={celebration.id} type={celebration.type} sound={voice} onDone={() => setCelebration(null)} />
       )}
     </main>
   );

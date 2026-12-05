@@ -13,11 +13,12 @@ service cloud.firestore {
       allow delete: if true;
     }
 
-    // Bingo virtual: només el document bingo/current, amb com a molt 90 boles.
+    // Bingo virtual: només el document bingo/current, amb com a molt 90 boles,
+    // i l'estat de línia/bingo.
     match /bingo/{docId} {
       allow read: if true;
       allow create, update: if docId == 'current'
-                            && request.resource.data.keys().hasOnly(['drawn', 'updatedAt'])
+                            && request.resource.data.keys().hasOnly(['drawn', 'updatedAt', 'linia', 'bingo', 'celebration'])
                             && request.resource.data.drawn is list
                             && request.resource.data.drawn.size() <= 90;
     }

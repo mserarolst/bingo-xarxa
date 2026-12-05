@@ -5,6 +5,8 @@ import { collection, onSnapshot, query, orderBy, addDoc, updateDoc, deleteDoc, d
 import { db, isConfigured } from '@/lib/firebase';
 import { Pack } from '@/types';
 import Link from 'next/link';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/ConfirmDialog';
 
 export default function AdminPage() {
   const [packs, setPacks] = useState<Pack[]>([]);
@@ -24,6 +26,7 @@ export default function AdminPage() {
 
   const [items, setItems] = useState<string[]>([]);
   const [currentItem, setCurrentItem] = useState('');
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     if (!isConfigured || !db) {
@@ -88,7 +91,7 @@ export default function AdminPage() {
     e.preventDefault();
     
     if (items.length === 0) {
-      alert('Afegeix almenys un producte al pack');
+      toast.error('Afegeix almenys un producte al pack');
       return;
     }
     
@@ -110,7 +113,7 @@ export default function AdminPage() {
       resetForm();
     } catch (error) {
       console.error('Error saving pack:', error);
-      alert('Error al guardar el pack');
+      toast.error('Error al guardar el pack');
     }
   };
 
@@ -130,14 +133,25 @@ export default function AdminPage() {
     setShowForm(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Segur que vols eliminar aquest pack?')) {
-      try {
-        await deleteDoc(doc(db, 'packs', id));
-      } catch (error) {
-        console.error('Error deleting pack:', error);
-        alert('Error al eliminar el pack');
-      }
+  const handleDelete = async (pack: Pack) => {
+    const ok = await confirm({
+      tone: 'danger',
+      icon: '🗑️',
+      title: 'Eliminar el pack?',
+      message: (
+        <>
+          S&apos;eliminarà <strong className="text-gray-900">{pack.name}</strong> de manera permanent.
+        </>
+      ),
+      confirmLabel: 'Eliminar',
+    });
+    if (!ok) return;
+    try {
+      await deleteDoc(doc(db, 'packs', pack.id));
+      toast.success('Pack eliminat');
+    } catch (error) {
+      console.error('Error deleting pack:', error);
+      toast.error('Error al eliminar el pack');
     }
   };
 
@@ -148,7 +162,7 @@ export default function AdminPage() {
       });
     } catch (error) {
       console.error('Error updating pack:', error);
-      alert('Error al actualitzar el pack');
+      toast.error('Error al actualitzar el pack');
     }
   };
 
@@ -454,7 +468,7 @@ export default function AdminPage() {
                         Editar
                       </button>
                       <button
-                        onClick={() => handleDelete(pack.id)}
+                        onClick={() => handleDelete(pack)}
                         className="flex-1 sm:flex-none bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                       >
                         Eliminar
@@ -469,6 +483,7 @@ export default function AdminPage() {
         </>
         )}
       </div>
+      {dialog}
     </main>
   );
 }

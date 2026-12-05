@@ -9,8 +9,16 @@ export interface Pack {
   createdAt: Date;
 }
 
+export type CelebrationType = 'linia' | 'bingo';
+
 export interface BingoState {
   /** Boles extretes, en l'ordre en què han sortit (1-90) */
   drawn: number[];
   updatedAt: Date | null;
+  /** Nombre de boles que havien sortit quan es va cantar línia (null = encara no) */
+  linia: number | null;
+  /** Nombre de boles que havien sortit quan es va cantar bingo (null = encara no) */
+  bingo: number | null;
+  /** Última celebració llançada: quan canvia l'id, totes les pantalles fan l'animació */
+  celebration: { type: CelebrationType; id: string } | null;
 }

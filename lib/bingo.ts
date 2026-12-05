@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, isConfigured } from '@/lib/firebase';
-import { BingoState } from '@/types';
+import { BingoState, CelebrationType } from '@/types';
 
 export const TOTAL_BALLS = 90;
 
@@ -22,9 +22,13 @@ export function useBingo() {
       bingoRef(),
       (snap) => {
         const data = snap.data();
+        const c = data?.celebration;
         setState({
           drawn: Array.isArray(data?.drawn) ? (data.drawn as number[]) : [],
           updatedAt: data?.updatedAt?.toDate?.() ?? null,
+          linia: typeof data?.linia === 'number' ? data.linia : null,
+          bingo: typeof data?.bingo === 'number' ? data.bingo : null,
+          celebration: c && (c.type === 'linia' || c.type === 'bingo') && typeof c.id === 'string' ? { type: c.type, id: c.id } : null,
         });
       },
       (err) => {
@@ -72,9 +76,31 @@ export async function undoLastBall(): Promise<void> {
   });
 }
 
-/** Comença una partida nova: buida totes les boles. */
+/** Comença una partida nova: buida totes les boles i treu la línia i el bingo. */
 export async function resetBingo(): Promise<void> {
   await setDoc(bingoRef(), { drawn: [], updatedAt: serverTimestamp() });
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/** Canta línia o bingo: ho marca a la partida i llança l'animació a totes les pantalles. */
+export async function callCelebration(type: CelebrationType): Promise<void> {
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(bingoRef());
+    const drawn: number[] = Array.isArray(snap.data()?.drawn) ? snap.data()!.drawn : [];
+    tx.set(
+      bingoRef(),
+      { [type]: drawn.length, celebration: { type, id: makeId() }, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  });
+}
+
+/** Anul·la una línia o un bingo cantat per error (sense animació). */
+export async function cancelCelebration(type: CelebrationType): Promise<void> {
+  await setDoc(bingoRef(), { [type]: null, updatedAt: serverTimestamp() }, { merge: true });
 }
 
 /** Color de la bola segons la desena. */
