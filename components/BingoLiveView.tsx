@@ -136,7 +136,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
       setPickingPrize(true);
       return;
     }
-    const name = type === 'linia' ? 'LÍNIA' : 'BINGO';
+    const name = type === 'linia' ? 'LÍNIA' : 'QUINA';
     const already = type === 'linia' ? state?.linia != null : state?.bingo != null;
     const ok = await confirm({
       theme: 'dark',
@@ -146,7 +146,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
       message: already
         ? `Ja s'havia cantat ${name.toLowerCase()}. Si és un premi nou, sortirà la celebració a totes les pantalles.`
         : 'Sortirà la celebració a totes les pantalles.',
-      confirmLabel: type === 'linia' ? '🎉 Sí, LÍNIA!' : '🏆 Sí, BINGO!',
+      confirmLabel: type === 'linia' ? '🎉 Sí, LÍNIA!' : '🏆 Sí, QUINA!',
     });
     if (!ok) return;
     try {
@@ -167,13 +167,13 @@ export default function BingoLiveView({ presenter = false }: Props) {
         toast.error('Aquest regal ja no està disponible. Tria’n un altre.');
         setPickingPrize(true);
       } else {
-        toast.error("No s'ha pogut cantar bingo. Revisa la connexió i les regles de Firestore.");
+        toast.error("No s'ha pogut cantar quina. Revisa la connexió i les regles de Firestore.");
       }
     }
   };
 
   const handleCancelCall = async (type: CelebrationType) => {
-    const name = type === 'linia' ? 'la línia' : 'el bingo';
+    const name = type === 'linia' ? 'la línia' : 'la quina';
     const ok = await confirm({
       theme: 'dark',
       tone: 'danger',
@@ -201,7 +201,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
       tone: 'danger',
       icon: '🔄',
       title: 'Començar una partida nova?',
-      message: "Es buidaran totes les boles extretes i s'esborraran la línia i el bingo. No es pot desfer.",
+      message: "Es buidaran totes les boles extretes i s'esborraran la línia i la quina. No es pot desfer.",
       confirmLabel: 'Partida nova',
     });
     if (!ok) return;
@@ -234,9 +234,9 @@ export default function BingoLiveView({ presenter = false }: Props) {
       <header className="px-4 py-3 sm:py-4 flex items-center justify-between gap-3 border-b border-white/10 bg-black/20 backdrop-blur">
         <div className="flex items-center gap-3 min-w-0">
           <img src="/fedac_xarxa-color.jpg" alt="Fedac Xarxa" className="hidden sm:block h-11 w-auto rounded bg-white p-1" />
-          <img src="/Marato-tv3-logo.jpg" alt="La Marató de TV3" className="hidden md:block h-10 w-auto rounded bg-white p-1" />
+          <img src="/per-la-marato-fosc.png" alt="per La Marató 3Cat" className="hidden md:block h-9 w-auto" />
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-bold leading-tight truncate">Bingo Solidari</h1>
+            <h1 className="text-lg sm:text-2xl font-bold leading-tight truncate">Quina Solidària</h1>
             <p className="text-xs sm:text-sm text-white/70 flex items-center gap-2">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
@@ -250,7 +250,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
           <button
             onClick={() => setVoice((v) => !v)}
             className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${voice ? 'bg-white text-gray-900' : 'bg-white/10 hover:bg-white/20'}`}
-            title="Llegir en veu alta cada bola i fer sonar la música de línia i bingo"
+            title="Llegir en veu alta cada bola i fer sonar la música de línia i quina"
           >
             {voice ? '🔊 So' : '🔇 So'}
           </button>
@@ -286,19 +286,6 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 {visible.length}
                 <span className="text-white/40 text-lg sm:text-xl">/{TOTAL_BALLS}</span>
               </p>
-              <div className="mt-2 flex flex-col items-start gap-1.5">
-                {state?.linia != null && (
-                  <span className="bingo-pop inline-flex items-center gap-1.5 rounded-full bg-[#70ae2e] px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-lg">
-                    🎉 Línia <span className="font-medium text-white/80">· {state.linia} boles</span>
-                  </span>
-                )}
-                {state?.bingo != null && (
-                  <span className="bingo-pop inline-flex items-center gap-1.5 rounded-full bg-[#ef476f] px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-lg">
-                    🏆 Bingo <span className="font-medium text-white/80">· {state.bingo} boles</span>
-                    {state.bingoPrize && <span className="font-medium text-white/90 max-w-[14rem] truncate">· 🎁 {state.bingoPrize.name}</span>}
-                  </span>
-                )}
-              </div>
             </div>
             {last != null && (
               <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-right pointer-events-none">
@@ -354,7 +341,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
                     disabled={!state || !drawn.length}
                     className="prize-btn prize-btn-bingo py-3 sm:py-4 text-lg sm:text-xl disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    🏆 BINGO!
+                    🏆 QUINA!
                   </button>
                 </div>
                 {(state?.linia != null || state?.bingo != null) && (
@@ -370,7 +357,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
                     {state?.bingo != null && (
                       <p className="flex items-center justify-between gap-2 text-white/80">
                         <span className="min-w-0">
-                          ✓ Bingo cantat amb {state.bingo} boles
+                          ✓ Quina cantada amb {state.bingo} boles
                           {state.bingoPrize && <span className="block text-xs text-white/60 truncate">🎁 {state.bingoPrize.name}</span>}
                         </span>
                         <button onClick={() => handleCancelCall('bingo')} className="text-xs underline text-white/60 hover:text-white">
@@ -435,7 +422,7 @@ export default function BingoLiveView({ presenter = false }: Props) {
                   Partida nova
                 </button>
                 <p className="w-full text-xs text-white/50">
-                  Pantalla pública per als jugadors: <Link href="/bingo" className="underline" target="_blank">/bingo</Link>
+                  Pantalla pública per als jugadors: <Link href="/quina" className="underline" target="_blank">/quina</Link>
                 </p>
               </div>
             )}

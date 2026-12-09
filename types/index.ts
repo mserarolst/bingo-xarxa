@@ -2,7 +2,8 @@ export interface Pack {
   id: string;
   name: string;
   description: string;
-  sponsor: string;
+  /** Ja no es mostra; es manté per als packs antics */
+  sponsor?: string;
   imageUrl?: string;
   available: boolean;
   order: number;
@@ -11,11 +12,10 @@ export interface Pack {
 
 export type CelebrationType = 'linia' | 'bingo';
 
-/** Regal (pack) que s'emporta qui canta bingo */
+/** Regal (pack) que s'emporta qui canta quina */
 export interface Prize {
   id: string;
   name: string;
-  sponsor: string;
   imageUrl: string | null;
 }
 

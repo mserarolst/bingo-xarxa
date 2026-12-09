@@ -38,7 +38,6 @@ export default function Home() {
               // El pack ha canviat de disponible a guanyat
               toast.success(`Pack guanyat: ${pack.name}`, {
                 duration: 5000,
-                description: `Patrocinat per ${pack.sponsor}`,
                 icon: '🎉',
                 style: {
                   fontSize: '20px',
@@ -78,34 +77,34 @@ export default function Home() {
                 className="h-14 sm:h-16 md:h-20 w-auto object-contain"
               />
               <img 
-                src="/Marato-tv3-logo.jpg" 
-                alt="La Marató de TV3" 
-                className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+                src="/per-la-marato-color.png" 
+                alt="per La Marató 3Cat" 
+                className="h-9 sm:h-10 md:h-12 w-auto object-contain"
               />
             </div>
             <div className="text-center sm:text-left">
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-[#0070bc]">
-                Bingo Solidari
+                Quina Solidària
               </h1>
               <p className="text-sm sm:text-base md:text-lg text-gray-600">
-                La Marató de TV3
+                La Marató de 3Cat
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bingo en directe */}
+      {/* Quina en directe */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-6 sm:pt-8">
         <Link
-          href="/bingo"
+          href="/quina"
           className="group flex items-center justify-between gap-4 rounded-xl px-5 py-4 text-white shadow-md transition-transform hover:-translate-y-0.5"
           style={{ background: 'linear-gradient(120deg, #0b1f3f 0%, #0070bc 60%, #70ae2e 100%)' }}
         >
           <div className="flex items-center gap-3">
             <span className="text-3xl">🎱</span>
             <div>
-              <p className="text-lg sm:text-xl font-bold leading-tight">Segueix el bingo en directe</p>
+              <p className="text-lg sm:text-xl font-bold leading-tight">Segueix la quina en directe</p>
               <p className="text-xs sm:text-sm text-white/80">Les boles apareixen a l&apos;instant, sense haver de refrescar</p>
             </div>
           </div>
@@ -209,11 +208,6 @@ export default function Home() {
                         </li>
                       ))}
                     </ul>
-                    <div className="pt-2 sm:pt-3 border-t border-gray-100">
-                      <p className="text-xs text-gray-500">
-                        Patrocinat per <span className="font-medium text-gray-700">{pack.sponsor}</span>
-                      </p>
-                    </div>
                   </div>
                 </Link>
               ))}
@@ -226,7 +220,7 @@ export default function Home() {
       <footer className="bg-white border-t border-gray-200 py-4 sm:py-6 mt-8 sm:mt-12">
         <div className="max-w-7xl mx-auto text-center px-4">
           <p className="text-xs sm:text-sm text-gray-600">
-            Gràcies per col·laborar amb La Marató de TV3
+            Gràcies per col·laborar amb La Marató de 3Cat
           </p>
         </div>
       </footer>

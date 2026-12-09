@@ -18,7 +18,6 @@ export default function AdminPage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    sponsor: '',
     imageUrl: '',
     available: true,
     order: 0
@@ -65,8 +64,7 @@ export default function AdminPage() {
     setFormData({
       name: '',
       description: '',
-      sponsor: '',
-      imageUrl: '',
+        imageUrl: '',
       available: true,
       order: packs.length
     });
@@ -121,7 +119,6 @@ export default function AdminPage() {
     setFormData({
       name: pack.name,
       description: pack.description,
-      sponsor: pack.sponsor,
       imageUrl: pack.imageUrl || '',
       available: pack.available,
       order: pack.order
@@ -179,25 +176,25 @@ export default function AdminPage() {
                 className="h-12 sm:h-14 w-auto object-contain"
               />
               <img 
-                src="/Marato-tv3-logo.jpg" 
-                alt="La Marató de TV3" 
-                className="h-12 sm:h-14 w-auto object-contain"
+                src="/per-la-marato-color.png" 
+                alt="per La Marató 3Cat" 
+                className="h-9 sm:h-10 w-auto object-contain"
               />
               <div>
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold text-gray-900 mb-0.5">
                   Administració
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-600">
-                  Gestiona els packs del Bingo Solidari
+                  Gestiona els packs de la Quina Solidària
                 </p>
               </div>
             </div>
             <div className="flex gap-2">
               <Link
-                href="/admin/bingo"
+                href="/admin/quina"
                 className="bg-[#0070bc] hover:bg-[#005a99] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
               >
-                🎱 Control del bingo
+                🎱 Control de la quina
               </Link>
               <Link
                 href="/"
@@ -325,20 +322,6 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Patrocinador *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.sponsor}
-                  onChange={(e) => setFormData({ ...formData, sponsor: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent text-sm"
-                  placeholder="Nom de l'empresa o persona"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   URL de la Imatge (opcional)
                 </label>
                 <input
@@ -444,9 +427,6 @@ export default function AdminPage() {
                           </li>
                         ))}
                       </ul>
-                      <p className="text-xs text-gray-500">
-                        Patrocinat per: <span className="font-medium">{pack.sponsor}</span>
-                      </p>
                       <p className="text-xs text-gray-400 mt-0.5">Ordre: {pack.order}</p>
                     </div>
                     

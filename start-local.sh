@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Engega el Bingo Solidari en local.
+# Engega la Quina Solidària en local.
 # Ús:  ./start-local.sh            (mode desenvolupament)
 #      ./start-local.sh --prod     (compila i engega en mode producció, més fluid per a l'acte)
 #      PORT=4000 ./start-local.sh  (canviar el port)
@@ -55,9 +55,9 @@ fi
 
 URL="http://localhost:$PORT"
 echo
-green "Bingo Solidari"
-echo "  Pantalla pública:   $URL/bingo"
-echo "  Presentador:        $URL/admin/bingo"
+green "Quina Solidària"
+echo "  Pantalla pública:   $URL/quina"
+echo "  Presentador:        $URL/admin/quina"
 echo "  Packs de regals:    $URL"
 echo "  Administració:      $URL/admin"
 echo
@@ -69,11 +69,11 @@ echo
   for _ in $(seq 1 180); do
     if curl -s -o /dev/null "$URL"; then
       if command -v open >/dev/null 2>&1; then
-        open "$URL/admin/bingo"
-        open "$URL/bingo"
+        open "$URL/admin/quina"
+        open "$URL/quina"
       elif command -v xdg-open >/dev/null 2>&1; then
-        xdg-open "$URL/admin/bingo"
-        xdg-open "$URL/bingo"
+        xdg-open "$URL/admin/quina"
+        xdg-open "$URL/quina"
       fi
       break
     fi

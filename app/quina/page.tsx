@@ -1,9 +1,9 @@
 import BingoLiveView from '@/components/BingoLiveView';
 
 export const metadata = {
-  title: 'Bingo en directe - Bingo Solidari',
+  title: 'Quina en directe - Quina Solidària',
 };
 
-export default function BingoPage() {
+export default function QuinaPage() {
   return <BingoLiveView />;
 }

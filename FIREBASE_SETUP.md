@@ -122,8 +122,8 @@ Si hi ha errors, revisa:
 - Que Firestore estigui activat
 - La consola del navegador per veure errors específics
 
-## Bingo virtual (1-90)
+## Quina virtual (1-90)
 
-- **Pantalla pública**: `/bingo` — es refresca sola en temps real (Firestore `onSnapshot`).
-- **Presentador**: `/admin/bingo` — botó **Treure bola** (o tecla Espai), desfer l'última bola i començar partida nova.
+- **Pantalla pública**: `/quina` — es refresca sola en temps real (Firestore `onSnapshot`).
+- **Presentador**: `/admin/quina` — botó **Treure bola** (o tecla Espai), desfer l'última bola i començar partida nova.
 - L'estat es guarda al document `bingo/current` (`drawn: number[]`). Recorda afegir la regla `match /bingo/{docId}` de més amunt, o la pàgina mostrarà "Missing or insufficient permissions".

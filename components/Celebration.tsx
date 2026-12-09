@@ -5,7 +5,7 @@ import type { CelebrationType, Prize } from '@/types';
 
 type Props = {
   type: CelebrationType;
-  /** Regal que s'emporta el guanyador (bingo) */
+  /** Regal que s'emporta el guanyador (quina) */
   prize?: Prize | null;
   /** Reprodueix fanfàrria, petards i veu */
   sound: boolean;
@@ -15,7 +15,7 @@ type Props = {
 const DURATION: Record<CelebrationType, number> = { linia: 7000, bingo: 11000 };
 const TEXT: Record<CelebrationType, { title: string; subtitle: string }> = {
   linia: { title: 'LÍNIA!', subtitle: '🎉 Tenim línia! 🎉' },
-  bingo: { title: 'BINGO!', subtitle: '🏆 Felicitats! 🏆' },
+  bingo: { title: 'QUINA!', subtitle: '🏆 Felicitats! 🏆' },
 };
 const CONFETTI_COLORS = ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#ffffff', '#70ae2e', '#0070bc', '#ff9f1c', '#c77dff'];
 
@@ -119,7 +119,7 @@ export default function Celebration({ type, prize = null, sound, onDone }: Props
     if (audio) {
       audio.fanfare(type);
       if ('speechSynthesis' in window) {
-        const u = new SpeechSynthesisUtterance(type === 'bingo' ? 'Bingo!' : 'Línia!');
+        const u = new SpeechSynthesisUtterance(type === 'bingo' ? 'Quina!' : 'Línia!');
         u.lang = 'ca-ES';
         u.rate = 1;
         u.pitch = 1.2;
@@ -367,7 +367,6 @@ export default function Celebration({ type, prize = null, sound, onDone }: Props
               <p className="text-xl sm:text-3xl font-black leading-tight bg-gradient-to-r from-[#70ae2e] to-[#0070bc] bg-clip-text text-transparent">
                 {prize.name}
               </p>
-              {prize.sponsor && <p className="mt-1 text-xs sm:text-sm text-gray-600">Patrocinat per {prize.sponsor}</p>}
             </div>
           </div>
         )}

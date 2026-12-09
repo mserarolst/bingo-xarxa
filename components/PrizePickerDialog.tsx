@@ -6,13 +6,13 @@ import type { Pack } from '@/types';
 type Props = {
   /** Tots els packs (null = encara carregant) */
   packs: Pack[] | null;
-  /** Ja s'havia cantat bingo abans (premi nou) */
+  /** Ja s'havia cantat quina abans (premi nou) */
   again?: boolean;
   onCancel: () => void;
   onConfirm: (pack: Pack | null) => void;
 };
 
-/** Diàleg per confirmar el bingo i triar quin regal s'emporta el guanyador. */
+/** Diàleg per confirmar la quina i triar quin regal s'emporta el guanyador. */
 export default function PrizePickerDialog({ packs, again = false, onCancel, onConfirm }: Props) {
   const available = (packs ?? []).filter((p) => p.available);
   const [selected, setSelected] = useState<string | null>(null);
@@ -66,7 +66,7 @@ export default function PrizePickerDialog({ packs, again = false, onCancel, onCo
         <div className="px-5 sm:px-6 pt-6 pb-4 text-center border-b border-white/10">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#ef476f]/20 text-3xl">🏆</div>
           <h2 id="prize-title" className="text-xl sm:text-2xl font-bold">
-            {again ? 'Tornar a cantar BINGO?' : 'Confirmes BINGO?'}
+            {again ? 'Tornar a cantar QUINA?' : 'Confirmes QUINA?'}
           </h2>
           <p className="mt-1 text-sm sm:text-base text-white/75">
             {noPrizes ? 'No queda cap regal disponible.' : 'Tria el regal que s’emporta el guanyador. Sortirà a la celebració de totes les pantalles.'}
@@ -80,7 +80,7 @@ export default function PrizePickerDialog({ packs, again = false, onCancel, onCo
             </div>
           ) : noPrizes ? (
             <p className="py-6 text-center text-white/60 text-sm">
-              Tots els packs ja s’han guanyat. Pots cantar el bingo igualment, sense regal.
+              Tots els packs ja s’han guanyat. Pots cantar la quina igualment, sense regal.
             </p>
           ) : (
             <div role="radiogroup" aria-label="Regals disponibles" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -112,7 +112,6 @@ export default function PrizePickerDialog({ packs, again = false, onCancel, onCo
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-tight line-clamp-2">{p.name}</p>
-                      {p.sponsor && <p className="mt-0.5 text-xs text-white/60 truncate">Patrocinat per {p.sponsor}</p>}
                     </div>
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all ${
@@ -143,13 +142,13 @@ export default function PrizePickerDialog({ packs, again = false, onCancel, onCo
               disabled={!noPrizes && !selectedPack}
               className="prize-btn prize-btn-bingo flex-1 min-w-0 truncate px-5 py-3 disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
-              {selectedPack ? `🏆 BINGO! · ${selectedPack.name}` : noPrizes ? '🏆 Sí, BINGO!' : 'Tria un regal'}
+              {selectedPack ? `🏆 QUINA! · ${selectedPack.name}` : noPrizes ? '🏆 Sí, QUINA!' : 'Tria un regal'}
             </button>
           </div>
           {!noPrizes && packs !== null && (
             <p className="mt-3 text-center">
               <button onClick={() => onConfirm(null)} className="text-xs text-white/50 underline hover:text-white/80">
-                Cantar bingo sense regal
+                Cantar quina sense regal
               </button>
             </p>
           )}

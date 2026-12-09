@@ -85,10 +85,10 @@ export default function PackDetail() {
             </Link>
             <div className="text-center">
               <h1 className="text-2xl sm:text-3xl font-semibold text-[#0070bc]">
-                Bingo Solidari
+                Quina Solidària
               </h1>
               <p className="text-sm text-gray-600">
-                La Marató de TV3
+                La Marató de 3Cat
               </p>
             </div>
             <div className="w-20"></div>
@@ -140,12 +140,6 @@ export default function PackDetail() {
                 </ul>
               </div>
 
-              <div className="pt-6 border-t border-gray-200">
-                <p className="text-base text-gray-600">
-                  <span className="font-semibold text-gray-900">Patrocinat per:</span>{' '}
-                  <span className="text-[#0070bc] font-medium">{pack.sponsor}</span>
-                </p>
-              </div>
             </div>
           </div>
         </div>

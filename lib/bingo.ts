@@ -17,7 +17,6 @@ function parsePrize(p: unknown): Prize | null {
   return {
     id: o.id,
     name: o.name,
-    sponsor: typeof o.sponsor === 'string' ? o.sponsor : '',
     imageUrl: typeof o.imageUrl === 'string' && o.imageUrl ? o.imageUrl : null,
   };
 }
@@ -116,7 +115,7 @@ export async function callCelebration(type: CelebrationType, prizePack?: Pack | 
     if (type === 'bingo' && prizePack) {
       const p = await tx.get(packRef(prizePack.id));
       if (!p.exists() || p.data().available === false) throw new PrizeUnavailableError();
-      prize = { id: prizePack.id, name: prizePack.name, sponsor: prizePack.sponsor ?? '', imageUrl: prizePack.imageUrl || null };
+      prize = { id: prizePack.id, name: prizePack.name, imageUrl: prizePack.imageUrl || null };
     }
     const drawn: number[] = Array.isArray(snap.data()?.drawn) ? snap.data()!.drawn : [];
     tx.set(

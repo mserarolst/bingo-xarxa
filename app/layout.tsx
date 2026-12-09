@@ -6,8 +6,8 @@ import { Toaster } from 'sonner';
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Bingo Solidari - La Marató de TV3",
-  description: "Aplicació per gestionar els packs de regals del Bingo Solidari",
+  title: "Quina Solidària - La Marató de 3Cat",
+  description: "Quina Solidària en directe i packs de regals",
   icons: {
     icon: '/favicon.svg',
   },
