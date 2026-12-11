@@ -7,6 +7,8 @@ import BingoDrum3D from '@/components/BingoDrum3D';
 import Celebration from '@/components/Celebration';
 import { useConfirm } from '@/components/ConfirmDialog';
 import PrizePickerDialog from '@/components/PrizePickerDialog';
+import RaisedCounter from '@/components/RaisedCounter';
+import RaisedEditor from '@/components/RaisedEditor';
 import {
   TOTAL_BALLS,
   ballColor,
@@ -267,6 +269,9 @@ export default function BingoLiveView({ presenter = false }: Props) {
         </div>
       ) : (
         <div className="flex-1 flex flex-col xl:flex-row gap-4 p-3 sm:p-4">
+          {/* Recompte de La Marató (mòbil i pantalles estretes: a dalt de tot) */}
+          {state?.raised != null && <RaisedCounter amount={state.raised} className="xl:hidden" />}
+
           {/* Escena 3D */}
           <section className="relative flex-1 min-h-[52vh] xl:min-h-0 rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent">
             {/* Només es munta quan ja tenim l'estat real, perquè les boles que ja havien sortit no s'animin en entrar */}
@@ -324,6 +329,8 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 <p className="text-xs text-white/60">o prem la tecla Espai</p>
               </div>
             )}
+
+            {state?.raised != null && <RaisedCounter amount={state.raised} className="hidden xl:block" />}
 
             {presenter && (
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4">
@@ -404,6 +411,12 @@ export default function BingoLiveView({ presenter = false }: Props) {
                 )}
               </div>
             </div>
+
+            {presenter && state && (
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4">
+                <RaisedEditor current={state.raised} theme="dark" />
+              </div>
+            )}
 
             {presenter && (
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4 flex flex-wrap gap-2">

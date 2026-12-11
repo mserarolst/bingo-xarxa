@@ -7,6 +7,8 @@ import { Pack } from '@/types';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/ConfirmDialog';
+import RaisedEditor from '@/components/RaisedEditor';
+import { useBingo } from '@/lib/bingo';
 
 export default function AdminPage() {
   const [packs, setPacks] = useState<Pack[]>([]);
@@ -26,6 +28,7 @@ export default function AdminPage() {
   const [items, setItems] = useState<string[]>([]);
   const [currentItem, setCurrentItem] = useState('');
   const { confirm, dialog } = useConfirm();
+  const { state: quina } = useBingo();
 
   useEffect(() => {
     if (!isConfigured || !db) {
@@ -227,6 +230,16 @@ export default function AdminPage() {
           </div>
         ) : (
         <>
+        {/* Recompte de La Marató (surt a la pantalla de la quina) */}
+        {quina && (
+          <div className="mb-4 sm:mb-6 bg-white border border-gray-200 rounded-lg p-4 sm:p-6 max-w-xl">
+            <RaisedEditor current={quina.raised} theme="light" />
+            <p className="mt-3 text-xs text-gray-500">
+              Aquest import es mostra en directe a la pantalla de la quina (<Link href="/quina" className="underline" target="_blank">/quina</Link>).
+            </p>
+          </div>
+        )}
+
         {/* Add Button */}
         <div className="mb-4 sm:mb-6">{!loading && (
           <button

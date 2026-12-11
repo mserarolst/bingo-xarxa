@@ -31,4 +31,6 @@ export interface BingoState {
   bingoPrize: Prize | null;
   /** Última celebració llançada: quan canvia l'id, totes les pantalles fan l'animació */
   celebration: { type: CelebrationType; id: string; prize: Prize | null } | null;
+  /** Diners recaptats per La Marató, en euros (null = no es mostra) */
+  raised: number | null;
 }

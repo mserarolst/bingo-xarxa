@@ -39,6 +39,7 @@ export function useBingo() {
           drawn: Array.isArray(data?.drawn) ? (data.drawn as number[]) : [],
           updatedAt: data?.updatedAt?.toDate?.() ?? null,
           linia: typeof data?.linia === 'number' ? data.linia : null,
+          raised: typeof data?.raised === 'number' && Number.isFinite(data.raised) ? data.raised : null,
           bingo: typeof data?.bingo === 'number' ? data.bingo : null,
           bingoPrize: parsePrize(data?.bingoPrize),
           celebration:
@@ -92,9 +93,14 @@ export async function undoLastBall(): Promise<void> {
   });
 }
 
-/** Comença una partida nova: buida totes les boles i treu la línia i el bingo. */
+/** Comença una partida nova: buida totes les boles i treu la línia i la quina (el recompte de diners es manté). */
 export async function resetBingo(): Promise<void> {
-  await setDoc(bingoRef(), { drawn: [], updatedAt: serverTimestamp() });
+  // merge: el recompte de diners de La Marató es manté entre partides
+  await setDoc(
+    bingoRef(),
+    { drawn: [], linia: null, bingo: null, bingoPrize: null, celebration: null, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
 }
 
 function makeId() {
@@ -145,6 +151,36 @@ export async function cancelCelebration(type: CelebrationType): Promise<void> {
     );
     if (prize && packSnap?.exists()) tx.update(packRef(prize.id), { available: true });
   });
+}
+
+/** Actualitza els diners recaptats per La Marató (null = amagar el recompte). */
+export async function setRaised(amount: number | null): Promise<void> {
+  await setDoc(bingoRef(), { raised: amount, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/** Format en euros a la catalana: 12.345 € o 12.345,50 € */
+export function formatEuros(n: number): string {
+  return new Intl.NumberFormat('ca-ES', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+    useGrouping: 'always' as unknown as boolean,
+  }).format(n);
+}
+
+/**
+ * Llegeix un import escrit a mà: accepta "1234", "1.234", "1234,50", "1.234,50", "1234.50" i "1.234 €".
+ * Retorna null si no és un número vàlid.
+ */
+export function parseEuros(text: string): number | null {
+  let t = text.replace(/[€\s]/g, '');
+  if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n <= 100_000_000 ? n : null;
 }
 
 /** Packs de regals en temps real (per triar el regal del bingo). */
